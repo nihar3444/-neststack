@@ -1,0 +1,48 @@
+---
+interface Props {
+  compact?: boolean;
+}
+
+const { compact = false } = Astro.props;
+---
+
+<section class={`newsletter ${compact ? 'section' : ''}`} id="newsletter">
+  <h2>Get the best of Neststack, weekly.</h2>
+  <p>
+    One email a week with the sharpest home improvement guides, money moves, and SaaS engineering
+    deep-dives. No spam, unsubscribe anytime.
+  </p>
+  <form class="newsletter-form" id="newsletter-form" novalidate>
+    <input
+      type="email"
+      name="email"
+      placeholder="you@example.com"
+      required
+      aria-label="Email address"
+      autocomplete="email"
+    />
+    <button type="submit" class="btn btn-primary">Subscribe</button>
+  </form>
+  <p class="newsletter-note" id="newsletter-note" role="status" aria-live="polite"></p>
+</section>
+
+<script is:inline>
+  (function () {
+    const form = document.getElementById('newsletter-form');
+    const note = document.getElementById('newsletter-note');
+    if (!form || !note) return;
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = form.querySelector('input[name="email"]');
+      const email = input && 'value' in input ? input.value.trim() : '';
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        note.textContent = 'Please enter a valid email address.';
+        note.style.color = 'var(--accent-finance)';
+        return;
+      }
+      note.textContent = "You're on the list! Check your inbox to confirm.";
+      note.style.color = 'var(--accent-home)';
+      form.reset();
+    });
+  })();
+</script>
