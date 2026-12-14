@@ -1,0 +1,25 @@
+---
+import Thumb from './Thumb.astro';
+import { formatDate, getCategory } from '../lib/site';
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  post: CollectionEntry<'posts'>;
+  heading?: 'h1' | 'h3';
+}
+
+const { post, heading = 'h3' } = Astro.props;
+const cat = getCategory(post.data.category);
+const Heading = heading;
+---
+
+<article class="story" style={`--head-accent: ${cat?.accent};`}>
+  <Thumb category={post.data.category} />
+  <Heading><a href={`/blog/${post.id}/`}>{post.data.title}</a></Heading>
+  <p class="snippet">{post.data.description}</p>
+  <div class="story-meta">
+    <span class="source">{cat?.label}</span>
+    <span>·</span>
+    <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
+  </div>
+</article>

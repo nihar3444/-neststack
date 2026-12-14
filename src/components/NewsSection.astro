@@ -1,0 +1,47 @@
+---
+import Thumb from './Thumb.astro';
+import { formatDate, getCategory } from '../lib/site';
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  slug: string;
+  posts: CollectionEntry<'posts'>[];
+}
+
+const { slug, posts } = Astro.props;
+const cat = getCategory(slug);
+if (!cat || posts.length === 0) throw new Error(`No posts for section ${slug}`);
+
+const [main, ...rest] = posts;
+---
+
+<section class="page-section container">
+  <div class="section-head" style={`--head-accent: ${cat.accent};`}>
+    <h2>{cat.icon} {cat.label}</h2>
+    <a class="see-all" href={`/category/${cat.slug}/`}>See all →</a>
+  </div>
+  <div class="news-grid">
+    <article class="story" style={`--head-accent: ${cat.accent};`}>
+      <Thumb category={slug} />
+      <h3><a href={`/blog/${main.id}/`}>{main.data.title}</a></h3>
+      <p class="snippet">{main.data.description}</p>
+      <div class="story-meta">
+        <span class="source">{cat.label}</span>
+        <span>·</span>
+        <time datetime={main.data.pubDate.toISOString()}>{formatDate(main.data.pubDate)}</time>
+      </div>
+    </article>
+    <div class="headline-list">
+      {rest.map((post) => (
+        <div class="headline">
+          <a href={`/blog/${post.id}/`}>{post.data.title}</a>
+          <div class="story-meta">
+            <span class="source" style={`color: ${cat.accent};`}>{cat.label}</span>
+            <span>·</span>
+            <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>

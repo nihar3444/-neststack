@@ -1,7 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Newsletter from '../../components/Newsletter.astro';
-import PostCard from '../../components/PostCard.astro';
 import { getCategory, formatDate, readingTime } from '../../lib/site';
 import { getCollection, render } from 'astro:content';
 
@@ -56,13 +55,23 @@ const related = (await getCollection('posts', ({ data }) => !data.draft && data.
     </div>
   </article>
 
-  {related.length > 0 && (
-    <section class="section container">
-      <div class="section-head">
-        <h2>Keep reading</h2>
+  {related.length > 0 && cat && (
+    <section class="page-section container">
+      <div class="section-head" style={`--head-accent: ${cat.accent};`}>
+        <h2>More in {cat.label}</h2>
+        <a class="see-all" href={`/category/${cat.slug}/`}>See all →</a>
       </div>
-      <div class="post-grid">
-        {related.map((p) => <PostCard post={p} />)}
+      <div class="headline-list" style="max-width:44rem;margin-inline:auto;">
+        {related.map((p) => (
+          <div class="headline">
+            <a href={`/blog/${p.id}/`}>{p.data.title}</a>
+            <div class="story-meta">
+              <span class="source" style={`color: ${cat.accent};`}>{cat.label}</span>
+              <span>·</span>
+              <time datetime={p.data.pubDate.toISOString()}>{formatDate(p.data.pubDate)}</time>
+            </div>
+          </div>
+        ))}
       </div>
     </section>
   )}

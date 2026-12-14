@@ -1,8 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import PostCard from '../../components/PostCard.astro';
+import CoverageItem from '../../components/CoverageItem.astro';
 import Newsletter from '../../components/Newsletter.astro';
-import { CATEGORIES } from '../../lib/site';
 import { getCollection } from 'astro:content';
 
 const posts = (await getCollection('posts', ({ data }) => !data.draft)).sort(
@@ -11,51 +10,20 @@ const posts = (await getCollection('posts', ({ data }) => !data.draft)).sort(
 ---
 
 <BaseLayout
-  title="All Posts"
-  description="Every Neststack article — home improvement, personal finance, and SaaS development guides in one place."
+  title="All Coverage"
+  description="Every Neststack story — home improvement, personal finance, and SaaS development."
 >
-  <section class="page-head container">
-    <h1>All posts</h1>
-    <p>{posts.length} in-depth guides across three obsessions. Filter by topic:</p>
+  <section class="page-section container">
+    <div class="section-head">
+      <h2>Full coverage</h2>
+      <span class="see-all">{posts.length} {posts.length === 1 ? 'story' : 'stories'}</span>
+    </div>
+    <div class="coverage-list">
+      {posts.map((post) => <CoverageItem post={post} />)}
+    </div>
   </section>
 
   <div class="container">
-    <div class="filter-bar" id="filter-bar" role="group" aria-label="Filter posts by category">
-      <button class="active" data-filter="all">All</button>
-      {CATEGORIES.map((c) => (
-        <button data-filter={c.slug}>{c.label}</button>
-      ))}
-    </div>
-    <div class="post-grid" id="post-grid">
-      {posts.map((post) => (
-        <div data-category={post.data.category}>
-          <PostCard post={post} />
-        </div>
-      ))}
-    </div>
-  </div>
-
-  <div class="container">
-    <Newsletter compact />
+    <Newsletter />
   </div>
 </BaseLayout>
-
-<script is:inline>
-  (function () {
-    const bar = document.getElementById('filter-bar');
-    const grid = document.getElementById('post-grid');
-    if (!bar || !grid) return;
-    bar.addEventListener('click', (e) => {
-      const btn = e.target instanceof Element ? e.target.closest('button') : null;
-      if (!btn) return;
-      bar.querySelectorAll('button').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      const filter = btn.dataset.filter;
-      grid.querySelectorAll('[data-category]').forEach((el) => {
-        const item = el;
-        const show = filter === 'all' || item.dataset.category === filter;
-        item.style.display = show ? '' : 'none';
-      });
-    });
-  })();
-</script>

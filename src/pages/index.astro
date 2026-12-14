@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import PostCard from '../components/PostCard.astro';
+import Story from '../components/Story.astro';
+import NewsSection from '../components/NewsSection.astro';
 import Newsletter from '../components/Newsletter.astro';
 import { SITE, CATEGORIES } from '../lib/site';
 import { getCollection } from 'astro:content';
@@ -10,66 +11,56 @@ const posts = (await getCollection('posts', ({ data }) => !data.draft)).sort(
 );
 
 const featured = posts.find((p) => p.data.featured) ?? posts[0];
-const latest = posts.filter((p) => p !== featured).slice(0, 6);
+const nextStories = posts.filter((p) => p !== featured).slice(0, 4);
 
-const countByCategory = Object.fromEntries(
-  CATEGORIES.map((c) => [c.slug, posts.filter((p) => p.data.category === c.slug).length])
-);
+const today = new Date().toLocaleDateString('en-US', {
+  weekday: 'long',
+  month: 'long',
+  day: 'numeric',
+  year: 'numeric',
+});
 ---
 
 <BaseLayout>
-  <section class="hero">
-    <div class="container">
-      <span class="hero-badge">🏠 + 💰 + ⚡ — three obsessions, one roof</span>
-      <h1>
-        Build a better <span class="gradient-text">home, wealth, and product.</span>
-      </h1>
-      <p>
-        {SITE.name} publishes premium, no-fluff guides across home improvement, personal finance,
-        and SaaS development — written for people who take their projects seriously.
-      </p>
-      <div class="hero-actions">
-        <a href="/blog/" class="btn btn-primary">Explore all posts</a>
-        <a href="#newsletter" class="btn btn-ghost">Subscribe free</a>
+  <div class="container date-strip">
+    <span class="live-dot" aria-hidden="true"></span>
+    <span>{today}</span>
+    <span>·</span>
+    <span>{posts.length} stories</span>
+  </div>
+
+  <section class="page-section container">
+    <div class="section-head">
+      <h2>Top stories</h2>
+      <a class="see-all" href="/blog/">All coverage →</a>
+    </div>
+    <div class="news-grid">
+      <Story post={featured} heading="h1" />
+      <div class="headline-list">
+        {nextStories.map((post) => {
+          const cat = CATEGORIES.find((c) => c.slug === post.data.category);
+          return (
+            <div class="headline">
+              <a href={`/blog/${post.id}/`}>{post.data.title}</a>
+              <div class="story-meta">
+                <span class="source" style={`color: ${cat?.accent};`}>{cat?.label}</span>
+                <span>·</span>
+                <time datetime={post.data.pubDate.toISOString()}>
+                  {post.data.pubDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                </time>
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   </section>
 
-  <section class="section">
-    <div class="container">
-      <div class="category-grid">
-        {CATEGORIES.map((c) => (
-          <a class="category-card" href={`/category/${c.slug}/`}>
-            <span class="cat-icon">{c.icon}</span>
-            <h3>{c.label}</h3>
-            <p>{c.tagline}</p>
-            <span class="cat-count">{countByCategory[c.slug] ?? 0} article{(countByCategory[c.slug] ?? 0) === 1 ? '' : 's'}</span>
-          </a>
-        ))}
-      </div>
-    </div>
-  </section>
-
-  <section class="section">
-    <div class="container">
-      <div class="section-head">
-        <h2>Editor's pick</h2>
-      </div>
-      <PostCard post={featured} />
-    </div>
-  </section>
-
-  <section class="section">
-    <div class="container">
-      <div class="section-head">
-        <h2>Latest from the blog</h2>
-        <a class="see-all" href="/blog/">See all →</a>
-      </div>
-      <div class="post-grid">
-        {latest.map((post) => <PostCard post={post} />)}
-      </div>
-    </div>
-  </section>
+  {CATEGORIES.map((c) => {
+    const sectionPosts = posts.filter((p) => p.data.category === c.slug);
+    if (sectionPosts.length === 0) return null;
+    return <NewsSection slug={c.slug} posts={sectionPosts} />;
+  })}
 
   <div class="container">
     <Newsletter />

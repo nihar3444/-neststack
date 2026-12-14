@@ -1,0 +1,23 @@
+---
+import { getCategory } from '../lib/site';
+
+interface Props {
+  category: string;
+}
+
+const { category } = Astro.props;
+const cat = getCategory(category);
+const gradients: Record<string, string> = {
+  'home-improvement': 'linear-gradient(135deg, #188038, #5bb974)',
+  finance: 'linear-gradient(135deg, #b06000, #f29900)',
+  'saas-dev': 'linear-gradient(135deg, #174ea6, #5c8df0)',
+};
+---
+
+<div
+  class="thumb"
+  style={`background: ${gradients[category] ?? 'var(--bg-subtle)'}; color: #fff;`}
+  aria-hidden="true"
+>
+  {cat?.icon ?? '📰'}
+</div>

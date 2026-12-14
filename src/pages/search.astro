@@ -1,0 +1,95 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Newsletter from '../components/Newsletter.astro';
+import { getCollection } from 'astro:content';
+
+const posts = (await getCollection('posts', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+);
+
+const index = posts.map((post) => ({
+  title: post.data.title,
+  description: post.data.description,
+  category: post.data.category,
+  url: `/blog/${post.id}/`,
+  date: post.data.pubDate.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }),
+}));
+
+const query = Astro.url.searchParams.get('q') ?? '';
+---
+
+<BaseLayout title="Search" description="Search Neststack stories." searchQuery={query} noindex={query.length > 0}>
+  <section class="search-page container">
+    <h1 style="font-size:1.5rem;font-weight:500;">Search</h1>
+    <form class="search-form" method="get" action="/search/" role="search" style="display:flex;max-width:28rem;margin-top:1rem;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="search" name="q" id="search-input" placeholder="Search stories" value={query} aria-label="Search stories" />
+    </form>
+    <p class="search-status" id="search-status" role="status" aria-live="polite"></p>
+    <div id="search-results"></div>
+  </section>
+
+  <div class="container">
+    <Newsletter />
+  </div>
+</BaseLayout>
+
+<script type="application/json" id="search-index" set:html={JSON.stringify(index)} />
+
+<script is:inline>
+  (function () {
+    var index = JSON.parse(document.getElementById('search-index').textContent);
+    var resultsEl = document.getElementById('search-results');
+    var statusEl = document.getElementById('search-status');
+
+    function esc(s) {
+      return s.replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    function highlight(text, terms) {
+      var safe = esc(text);
+      if (terms.length === 0) return safe;
+      var re = new RegExp('(' + terms.map(esc).join('|') + ')', 'gi');
+      return safe.replace(re, '<mark>$1</mark>');
+    }
+
+    function render(query) {
+      var q = query.trim().toLowerCase();
+      if (!q) {
+        statusEl.textContent = 'Type above to search all ' + index.length + ' stories.';
+        resultsEl.innerHTML = '';
+        return;
+      }
+      var terms = q.split(/\s+/).filter(Boolean);
+      var matches = index.filter(function (p) {
+        var hay = (p.title + ' ' + p.description + ' ' + p.category).toLowerCase();
+        return terms.every(function (t) { return hay.indexOf(t) !== -1; });
+      });
+      statusEl.textContent =
+        matches.length === 0
+          ? 'No results for "' + query + '". Try different keywords.'
+          : matches.length + (matches.length === 1 ? ' result' : ' results') + ' for "' + query + '"';
+      resultsEl.innerHTML = matches
+        .map(function (p) {
+          return (
+            '<div class="result-item">' +
+            '<h3><a href="' + p.url + '">' + highlight(p.title, terms) + '</a></h3>' +
+            '<p>' + highlight(p.description, terms) + '</p>' +
+            '<div class="story-meta"><span>' + p.category.replace(/-/g, ' ') + '</span><span>·</span><span>' + p.date + '</span></div>' +
+            '</div>'
+          );
+        })
+        .join('');
+    }
+
+    var params = new URLSearchParams(window.location.search);
+    var initial = params.get('q') || '';
+    if (initial) render(initial);
+
+    document.getElementById('search-input').addEventListener('input', function (e) {
+      render(e.target.value);
+    });
+  })();
+</script>
